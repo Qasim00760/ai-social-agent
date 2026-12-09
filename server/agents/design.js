@@ -119,7 +119,7 @@ export function checkDesign({ design, renders, platform, format, brand, history 
     }
   });
   const teal = Math.max(...renders.map((r) => r.teal));
-  if (teal < 0.02) problems.push(`The brand teal ${brand.primary_color} is barely visible (${(teal * 100).toFixed(1)}% of the image). Use it for a background, a large shape or the headline.`);
+  if (teal < 0.02) problems.push(`The brand teal ${brand.primary_color} is barely visible (${(teal * 100).toFixed(1)}% of the image). Paint a background, a large block or a big shape in solid ${brand.primary_color}: full strength, no opacity, no blend mode, not mixed into a gradient with another colour.`);
   const last = history[0];
   if (last && norm(last.layout) === norm(design.layout)) problems.push(`The layout "${design.layout}" is the same as the previous post. Choose a different layout.`);
   if (last && last.background === design.background && last.platform === platform) problems.push(`The background ${design.background} repeats the previous ${PLATFORMS[platform].label} post. Use a different background.`);

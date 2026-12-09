@@ -17,7 +17,8 @@ The canvas:
 
 Brand rules:
 - The brand's teal blue must be clearly present (a background, a large shape, a band or big text),
-  not just a thin line.
+  not just a thin line. Use it as a solid colour at full strength: no opacity, no rgba, no blend
+  modes and no overlays on top of it, or it turns into a different colour.
 - Use the secondary colours freely around it. Text must have strong contrast with what is behind it.
 
 Text on the image:
