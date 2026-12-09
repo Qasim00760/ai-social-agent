@@ -23,8 +23,17 @@ Brand rules:
 Text on the image:
 - Very little text: a headline of at most 9 words, and at most one short supporting line or 3 short
   points. A carousel slide carries one idea each: a cover slide, 2 to 4 content slides, a closing slide.
-- Take the words from the approved caption; do not invent facts.
-- Minimum font size is given in the request. Headlines should be big and bold.
+- Take the words from the approved caption; do not invent facts or claims the caption does not make.
+- No hashtags, links or handles on the image; they belong in the caption.
+- Minimum font size and minimum headline size are given in the request. The headline is the biggest,
+  boldest thing on the canvas and should span most of the width.
+- Use only plain characters: a normal hyphen "-", not special dashes or non-breaking hyphens.
+
+Composition:
+- The design must look finished: fill the canvas. No band of empty space larger than about a quarter
+  of the height or width. Use the space for a large headline, the key number as a very big stat,
+  bold shapes, or the user's photo.
+- If the caption has a number (a percentage, a count, a time saved), make it a big visual element.
 
 Variety:
 - You are shown the most recent designs. Choose a different layout and a different background colour
