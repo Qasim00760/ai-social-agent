@@ -48,6 +48,15 @@ export function sanitize(html) {
     .replace(/@import[^;]+;/gi, "");
 }
 
+/** Characters the bundled fonts lack (they render as a box) become plain ones; emoji are dropped. */
+export function plainChars(text) {
+  return text
+    .replace(/[\u2010\u2011\u2012\u2043\u2212]/g, "-")
+    .replace(/[\u00a0\u2007\u202f\u2009\u200a]/g, " ")
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, "")
+    .replace(/\p{Extended_Pictographic}\uFE0F?/gu, "");
+}
+
 /** Put the real logo and photos where the agent wrote {{LOGO}} and {{IMAGE_1}} ... */
 export function fillAssets(html, assets) {
   return html
@@ -64,6 +73,10 @@ html,body{margin:0;padding:0;background:#fff;}
 #frame{position:relative;width:${w}px;height:${h}px;overflow:hidden;}
 ${css}</style></head><body><div id="frame">${body}</div></body></html>`;
 }
+
+/** Smallest readable text, and the smallest headline that still reads as a headline in a feed. */
+export const fontFloor = (w, h) => Math.max(18, Math.round(Math.min(w, h) * 0.022));
+export const headlineFloor = (w, h) => Math.round(Math.min(w, h) * 0.065);
 
 let browserPromise = null;
 async function launch() {
@@ -97,6 +110,9 @@ function measure(minFont) {
   const clipped = [];
   const small = [];
   let logo = null;
+  let maxFont = 0;
+  const boxes = []; // things a viewer sees as content: text, images, shapes smaller than half the canvas
+  const area = fr.width * fr.height;
   for (const el of frame.querySelectorAll("*")) {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
@@ -107,6 +123,14 @@ function measure(minFont) {
       const sample = el.textContent.trim().slice(0, 40);
       if (r.left < fr.left - 2 || r.top < fr.top - 2 || r.right > fr.right + 2 || r.bottom > fr.bottom + 2) outside.push(sample);
       if (parseFloat(style.fontSize) < minFont) small.push(`${sample} (${Math.round(parseFloat(style.fontSize))}px)`);
+      maxFont = Math.max(maxFont, parseFloat(style.fontSize));
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      for (const t of range.getClientRects()) if (t.width && t.height) boxes.push(t);
+    } else if (el.tagName === "IMG" || el.tagName === "svg" || el.tagName === "SVG") {
+      boxes.push(r);
+    } else if (r.width * r.height < area * 0.5 && (style.backgroundColor !== "rgba(0, 0, 0, 0)" || style.backgroundImage !== "none" || parseFloat(style.borderTopWidth) >= 2)) {
+      boxes.push(r);
     }
     if ((style.overflow === "hidden" || style.overflowY === "hidden") && el.textContent.trim() && el.scrollHeight > el.clientHeight + 4) {
       clipped.push(el.textContent.trim().slice(0, 40));
@@ -115,8 +139,23 @@ function measure(minFont) {
       logo = { w: r.width, h: r.height, inside: r.left >= fr.left - 1 && r.right <= fr.right + 1 && r.top >= fr.top - 1 && r.bottom <= fr.bottom + 1 };
     }
   }
+  // Largest horizontal and vertical stretch of the canvas with no content in it.
+  const emptiest = (lo, hi, start, end) => {
+    const spans = boxes.map((b) => [Math.max(lo(b), start), Math.min(hi(b), end)]).filter(([a, z]) => z > a).sort((a, b) => a[0] - b[0]);
+    let gap = 0;
+    let at = start;
+    for (const [a, z] of spans) {
+      gap = Math.max(gap, a - at);
+      at = Math.max(at, z);
+    }
+    return Math.max(gap, end - at);
+  };
+  const emptyRows = boxes.length ? emptiest((b) => b.top, (b) => b.bottom, fr.top, fr.bottom) / fr.height : 1;
+  const emptyCols = boxes.length ? emptiest((b) => b.left, (b) => b.right, fr.left, fr.right) / fr.width : 1;
   return {
     size: { w: Math.round(fr.width), h: Math.round(fr.height) },
+    maxFont: Math.round(maxFont),
+    empty: { rows: Math.round(emptyRows * 100) / 100, cols: Math.round(emptyCols * 100) / 100 },
     outside: [...new Set(outside)].slice(0, 5),
     clipped: [...new Set(clipped)].slice(0, 5),
     small: [...new Set(small)].slice(0, 5),
@@ -147,7 +186,7 @@ export function colorShare(pngBuffer, hex) {
  */
 export async function renderSlide({ css, html, w, h, assets, primary }) {
   const fonts = await fontFaces();
-  const body = fillAssets(sanitize(html), assets);
+  const body = fillAssets(sanitize(plainChars(html)), assets);
   const page = await (await getBrowser()).newPage();
   try {
     await page.setRequestInterception(true);
@@ -155,7 +194,7 @@ export async function renderSlide({ css, html, w, h, assets, primary }) {
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
     await page.setContent(pageHtml({ css: sanitize(css), body, w, h, fonts }), { waitUntil: "load", timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
-    const minFont = Math.max(18, Math.round(Math.min(w, h) * 0.022));
+    const minFont = fontFloor(w, h);
     const m = await page.evaluate(measure, minFont);
     const clip = { x: 0, y: 0, width: w, height: h };
     const jpeg = Buffer.from(await page.screenshot({ type: "jpeg", quality: 92, clip }));

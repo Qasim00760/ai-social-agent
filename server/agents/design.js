@@ -7,7 +7,7 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { PLATFORMS } from "../platforms.js";
-import { FONTS } from "../render.js";
+import { FONTS, fontFloor, headlineFloor } from "../render.js";
 
 const PROMPT = new URL("../../prompts/design_agent.txt", import.meta.url);
 
@@ -31,13 +31,13 @@ export const slideCount = (platform, format) => (format === "carousel" ? (platfo
 export function designRequest({ platform, format, caption, brand, history, materialCount, instruction, previous }) {
   const { w, h } = canvasFor(platform, format);
   const n = slideCount(platform, format);
-  const minFont = Math.max(18, Math.round(Math.min(w, h) * 0.022));
+  const minFont = fontFloor(w, h);
   const recent = history.length
     ? history.map((d, i) => `${i + 1}. ${d.platform}: layout "${d.layout}", background ${d.background}, accent ${d.accent}, fonts ${d.fonts}`).join("\n")
     : "none yet";
   const lines = [
     `Platform: ${PLATFORMS[platform].label}. Canvas: ${w} x ${h} px. ${n === 1 ? "One image." : `A carousel of ${n} slides.`}`,
-    `Minimum font size: ${minFont}px.`,
+    `Minimum font size: ${minFont}px. The headline must be at least ${headlineFloor(w, h)}px.`,
     `Company: ${brand.company}${brand.handle ? ` (${brand.handle})` : ""}${brand.website ? `, ${brand.website}` : ""}`,
     `Brand teal (must be clearly present): ${brand.primary_color}`,
     `Secondary colours: ${(brand.secondary_colors ?? []).join(", ")}`,
@@ -108,6 +108,10 @@ export function checkDesign({ design, renders, platform, format, brand, history 
     if (r.clipped.length) problems.push(`${where}text is cut off: "${r.clipped.join('", "')}". Give it more room or shorten it.`);
     if (r.small.length) problems.push(`${where}text is too small to read on a phone: ${r.small.join(", ")}. Use at least ${r.minFont}px.`);
     if (!r.text) problems.push(`${where}the slide has no text.`);
+    const head = headlineFloor(w, h);
+    if (r.text && r.maxFont < head) problems.push(`${where}the headline is only ${r.maxFont}px, too small for a feed. Make it at least ${head}px and bold.`);
+    const gap = Math.max(r.empty?.rows ?? 0, r.empty?.cols ?? 0);
+    if (gap > 0.3) problems.push(`${where}about ${Math.round(gap * 100)}% of the ${r.empty.rows >= r.empty.cols ? "height" : "width"} is empty space. Fill it: a bigger headline, the key number very large, or a bold shape, so the design looks complete.`);
     if (brand.logo_url) {
       if (!r.logo) problems.push(`${where}the logo is missing. Add <img src="{{LOGO}}">.`);
       else if (!r.logo.inside) problems.push(`${where}the logo is partly outside the canvas.`);
@@ -123,8 +127,11 @@ export function checkDesign({ design, renders, platform, format, brand, history 
 }
 
 /** Prompt for the vision check: what code cannot measure. */
-export const visionPrompt = (platform, company) =>
+export const visionPrompt = (platform, company, caption = "") =>
   `You review a social media image for ${company}, to be posted on ${PLATFORMS[platform].label}. ` +
-  "Judge only real problems: text hard to read (low contrast, overlapping other text or shapes), a layout that looks broken or " +
-  "unprofessional, or content that does not fit the canvas. Ignore taste. Answer JSON: " +
+  "Judge only real problems: text hard to read (low contrast, overlapping other text or shapes), a layout that looks broken, " +
+  "unfinished or unprofessional (large empty areas, a small headline lost on a big canvas, boxes or missing characters in text), " +
+  "content that does not fit the canvas, or a claim on the image that the caption does not make. Ignore taste. " +
+  (caption ? `The caption: """${caption.slice(0, 1200)}""" ` : "") +
+  "Answer JSON: " +
   '{"approved": true|false, "problems": ["short plain sentence", ...]}';

@@ -128,14 +128,14 @@ export function createPipeline({ db, generate, vision, notifier, render = render
       problems = checkDesign({ design, renders, platform, format: post.format, brand, history });
       if (!problems.length && vision) {
         try {
-          const v = await vision({ prompt: visionPrompt(platform, brand.company), imageBase64: renders[0].jpeg.toString("base64") });
+          const v = await vision({ prompt: visionPrompt(platform, brand.company, post.captions?.[platform] ?? ""), imageBase64: renders[0].jpeg.toString("base64") });
           if (v.approved === false && Array.isArray(v.problems) && v.problems.length) problems = v.problems.map(String).slice(0, 3);
         } catch (err) {
           console.warn("Vision check skipped", err.message);
         }
       }
       if (!problems.length) {
-        post = await log(post, "orchestrator", `Checked the ${PLATFORMS[platform].label} design: right size, text fits, logo and teal present, new layout.`);
+        post = await log(post, "orchestrator", `Checked the ${PLATFORMS[platform].label} design: right size, text fits, big headline, no empty areas, ${brand.logo_url ? "logo and " : ""}teal present, new layout.`);
         break;
       }
       post = await log(post, "orchestrator", `Sent the ${PLATFORMS[platform].label} design back: ${problems.join(" ")}`, { problems });

@@ -9,7 +9,7 @@ import { linkedin, escapeLittleText, linkedinVersion } from "../server/publish/l
 import { facebook, instagram } from "../server/publish/meta.js";
 import { threads } from "../server/publish/threads.js";
 import { oauthHeader, x } from "../server/publish/x.js";
-import { closeBrowser, fillAssets, renderSlide, sanitize } from "../server/render.js";
+import { closeBrowser, fillAssets, plainChars, renderSlide, sanitize } from "../server/render.js";
 
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 const notifier = { ready: false, reviewWaiting: vi.fn(async () => {}), live: vi.fn(async () => {}) };
@@ -49,7 +49,7 @@ describe("orchestrator: caption rules", () => {
 
 describe("orchestrator: design checks", () => {
   const brand = { primary_color: "#0e9aa7", logo_url: "https://x/logo.png" };
-  const good = { size: { w: 1080, h: 1350 }, outside: [], clipped: [], small: [], text: "Hello", logo: { w: 200, h: 80, inside: true }, teal: 0.2, minFont: 30 };
+  const good = { size: { w: 1080, h: 1350 }, outside: [], clipped: [], small: [], text: "Hello", logo: { w: 200, h: 80, inside: true }, teal: 0.2, minFont: 30, maxFont: 96, empty: { rows: 0.12, cols: 0.08 } };
   const design = { layout: "Quote card", background: "#ffffff" };
 
   it("passes a clean design", () => {
@@ -67,9 +67,20 @@ describe("orchestrator: design checks", () => {
     expect(p).toMatch(/same as the previous post/);
     expect(p).toMatch(/background #ffffff repeats/);
   });
+
+  it("sends back a small headline lost in empty space", () => {
+    const sparse = { ...good, maxFont: 44, empty: { rows: 0.59, cols: 0.2 } };
+    const p = checkDesign({ design, renders: [sparse], platform: "instagram", format: "single", brand, history: [] }).join("\n");
+    expect(p).toMatch(/headline is only 44px/);
+    expect(p).toMatch(/59% of the height is empty/);
+  });
 });
 
 describe("rendering the agent's code", () => {
+  it("swaps characters the fonts lack for plain ones", () => {
+    expect(plainChars("demand\u2011forecast\u00a0model \u{1F35E}")).toBe("demand-forecast model ");
+  });
+
   it("removes scripts, event handlers and outside links, and marks the logo", () => {
     const html = `<img src="{{LOGO}}"><div onclick="x()">Hi</div><script>alert(1)</script><a href="javascript:x">y</a><link href="https://evil">`;
     const clean = fillAssets(sanitize(html), { LOGO: "data:image/png;base64,AA" });
