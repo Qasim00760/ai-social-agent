@@ -70,7 +70,8 @@ async function launch() {
   const { default: puppeteer } = await import("puppeteer-core");
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
     const { default: chromium } = await import("@sparticuz/chromium");
-    return puppeteer.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: true });
+    // @sparticuz/chromium ships chrome-headless-shell built for serverless Linux.
+    return puppeteer.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: "shell" });
   }
   const executablePath = process.env.CHROME_PATH || "/usr/bin/google-chrome";
   return puppeteer.launch({ executablePath, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
