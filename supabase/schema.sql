@@ -57,3 +57,9 @@ alter table design_history enable row level security;
 
 -- Public bucket: Instagram, Threads and Facebook download post images from a public link.
 insert into storage.buckets (id, name, public) values ('media', 'media', true) on conflict (id) do nothing;
+
+-- New Supabase projects (since May 2026) do not give the API roles access to new tables.
+-- Only the server's secret key (service_role) gets access; the public anon key gets none.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table brand_kit, settings, posts, design_history to service_role;
+grant usage, select on all sequences in schema public to service_role;
