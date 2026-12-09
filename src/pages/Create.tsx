@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { api, PLATFORMS, uploadFile, type FileRef, type PlatformId, type Settings, type Status } from "../lib/api";
-import { pdfToImages } from "../lib/pdf";
 import { Icon, Mark } from "../components/ui";
 
 type Mode = "generate" | "upload";
@@ -70,6 +69,7 @@ export function CreatePage({ status, settings, onCreated }: { status: Status | n
         const pages: FileRef[] = [];
         if (platforms.some((p) => p !== "linkedin")) {
           setBusy("Turning PDF pages into images for the other platforms");
+          const { pdfToImages } = await import("../lib/pdf"); // pdf.js is large: load it only when a PDF is uploaded
           const imgs = await pdfToImages(files[0]);
           for (const [i, b] of imgs.entries()) pages.push(await uploadFile(b, `${files[0].name}-page-${i + 1}.jpg`, "uploads"));
         }
