@@ -14,6 +14,12 @@ export function linkedinVersion(env = process.env, now = new Date()) {
   return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+/** Accept the bare member id too ("ThDg..."), not only the full "urn:li:person:ThDg...". */
+export const authorUrn = (env) => {
+  const v = (env.LINKEDIN_AUTHOR_URN || "").trim();
+  return v.startsWith("urn:") ? v : `urn:li:person:${v}`;
+};
+
 function headers(env) {
   return {
     Authorization: `Bearer ${env.LINKEDIN_ACCESS_TOKEN}`,
@@ -27,7 +33,7 @@ async function uploadAsset(kind, bytes, env, fetchImpl) {
   const init = await fetchImpl(`${API}/${kind}?action=initializeUpload`, {
     method: "POST",
     headers: headers(env),
-    body: JSON.stringify({ initializeUploadRequest: { owner: env.LINKEDIN_AUTHOR_URN } }),
+    body: JSON.stringify({ initializeUploadRequest: { owner: authorUrn(env) } }),
   });
   if (!init.ok) throw await apiError(init, `LinkedIn (${kind} upload)`);
   const { value } = await init.json();
@@ -52,7 +58,7 @@ export async function linkedin({ caption, images = [], pdf }, { env = process.en
     method: "POST",
     headers: headers(env),
     body: JSON.stringify({
-      author: env.LINKEDIN_AUTHOR_URN,
+      author: authorUrn(env),
       commentary: escapeLittleText(caption),
       visibility: "PUBLIC",
       distribution: { feedDistribution: "MAIN_FEED", targetEntities: [], thirdPartyDistributionChannels: [] },
