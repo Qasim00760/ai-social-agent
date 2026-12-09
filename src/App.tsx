@@ -58,7 +58,6 @@ export default function App() {
     { id: "settings", label: "Settings", icon: "settings" },
   ] as const;
   const active = view.page === "post" ? "posts" : view.page;
-  const notConnected = status ? Object.values(status.platforms).filter((p) => !p.connected).length : 0;
 
   return (
     <div className="shell">
@@ -75,7 +74,6 @@ export default function App() {
             <button key={n.id} className={`nav-item ${active === n.id ? "on" : ""}`} onClick={() => go({ page: n.id })} aria-current={active === n.id ? "page" : undefined}>
               <Icon name={n.icon} />
               <span>{n.label}</span>
-              {n.id === "settings" && notConnected > 0 && <span className="nav-badge" title={`${notConnected} accounts not connected`}>{notConnected}</span>}
             </button>
           ))}
         </nav>
