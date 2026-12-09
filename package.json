@@ -1,0 +1,46 @@
+{
+  "name": "ai-social-agent",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A team of AI agents that writes a social media post in a software house's voice, codes the design for each platform, checks both, and publishes to the accounts you pick.",
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"node --watch --env-file-if-exists=.env server/index.js\" \"vite\"",
+    "build": "tsc -p tsconfig.json && vite build",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/manrope": "^5.3.2",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@google/genai": "^3.8.0",
+    "@sparticuz/chromium": "^158.0.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "nodemailer": "^10.6.5",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^26.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "supertest": "^7.3.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
