@@ -29,7 +29,7 @@ async function uploadAsset(kind, bytes, env, fetchImpl) {
     headers: headers(env),
     body: JSON.stringify({ initializeUploadRequest: { owner: env.LINKEDIN_AUTHOR_URN } }),
   });
-  if (!init.ok) throw await apiError(init, "LinkedIn");
+  if (!init.ok) throw await apiError(init, `LinkedIn (${kind} upload)`);
   const { value } = await init.json();
   const put = await fetchImpl(value.uploadUrl, { method: "PUT", headers: { Authorization: `Bearer ${env.LINKEDIN_ACCESS_TOKEN}` }, body: bytes });
   if (!put.ok) throw await apiError(put, "LinkedIn upload");
